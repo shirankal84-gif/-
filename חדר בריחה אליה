@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>משימת בת המצווה - אתגר הסטודיו המורחב</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;700&family=Secular+One&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+            background: linear-gradient(135deg, #FF9933 0%, #99CC33 50%, #33CCCC 100%);
+            color: #1a1a1a;
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+        }
+        .title-font { font-family: 'Secular One', sans-serif; }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(5px);
+            border-radius: 24px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            border: 2px solid rgba(255, 255, 255, 0.5);
+        }
+        .btn-game {
+            background: linear-gradient(135deg, #FFB84D 0%, #FF8C00 100%);
+            color: white;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(255, 140, 0, 0.3);
+        }
+        .timer {
+            font-family: monospace;
+            background: #ffffff;
+            color: #FF8C00;
+            padding: 8px 20px;
+            border-radius: 50px;
+            border: 2px solid #FFB84D;
+            font-weight: bold;
+        }
+        .fade-in { animation: fadeIn 0.6s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .emoji-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+        }
+        .emoji-item {
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: transform 0.2s;
+            display: flex; justify-content: center; align-items: center; padding: 5px;
+        }
+        .emoji-item:hover { transform: scale(1.3); }
+        
+        .zoo-container {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            background: #fdf6e3;
+            padding: 10px;
+            border-radius: 15px;
+            border: 3px solid #d4a373;
+            position: relative;
+        }
+        .zoo-item {
+            font-size: 1.8rem;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.2s;
+            height: 45px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .zoo-item.found {
+            background: rgba(168, 85, 247, 0.2);
+            border-radius: 50%;
+            transform: scale(0.8);
+            filter: grayscale(1);
+        }
+        .loading-spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #a855f7;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .confetti {
+            position: fixed;
+            width: 10px; height: 10px;
+            top: -10px; z-index: -1;
+            animation: fall 3s infinite linear;
+        }
+        @keyframes fall { to { transform: translateY(100vh) rotate(360deg); } }
+    </style>
+</head>
+<body class="p-4 md:p-8 flex items-center justify-center min-h-screen">
+
+    <div id="app" class="w-full max-w-md mx-auto">
+        
+        <!-- מסך פתיחה -->
+        <div id="intro" class="card p-8 text-center fade-in">
+            <div class="mb-6 text-6xl">🎨🕵️‍♀️</div>
+            <h1 class="title-font text-3xl text-[#2d5a27] mb-4">אתגר הסטודיו של אליה</h1>
+            <p class="text-lg text-gray-700 mb-8 leading-relaxed">
+                הגלריה ננעלה ב-7 מנעולים! <br>
+                רק מי שמכיר את אליה לעומק וידע לפצח חידות היגיון מורכבות, יצליח להיכנס.
+            </p>
+            <button onclick="startGame()" class="btn-game w-full font-bold py-4 rounded-full text-2xl shadow-xl">
+                אנחנו מוכנים לאתגר!
+            </button>
+        </div>
+
+        <!-- כותרת משחק -->
+        <div id="gameHeader" class="hidden flex justify-between items-center mb-6 px-2">
+            <div class="timer text-lg" id="timerDisplay">00:00</div>
+            <div class="bg-white px-4 py-1 rounded-full text-[#2d5a27] font-bold shadow-sm text-sm">משימה <span id="currentStepNum">1</span>/7</div>
+        </div>
+
+        <!-- שלב 1: חיפוש אוכל + גימטריה -->
+        <div id="step1" class="card p-8 hidden fade-in text-center">
+            <div id="burgerSearch">
+                <h2 class="title-font text-2xl mb-4 text-[#FF8C00]">המרכיב החסר</h2>
+                <p class="mb-6 text-gray-700 text-md">אליה רעבה! מצאו את המנה שהיא תמיד תשמח לאכול:</p>
+                <div id="emojiContainer" class="emoji-grid mb-4"></div>
+            </div>
+            <div id="burgerCalc" class="hidden">
+                <div class="mb-4 text-5xl">🍔</div>
+                <h2 class="title-font text-2xl mb-4 text-[#FF8C00]">צופן הגימטריה</h2>
+                <p class="mb-4 text-gray-700 text-sm">המנה שמצאתם שווה מספר מסוים. <br>חשבו את ערך השם שלה בגימטריה (כולל האות ו'):</p>
+                <div id="gematriaHintContainer" class="mb-4">
+                    <button onclick="toggleGematriaHint()" class="text-blue-600 font-bold underline text-sm mb-2">📄 לחצו כאן לקבלת רמז לחישוב הגימטריה</button>
+                    <div id="gematriaHintContent" class="hidden bg-orange-50 p-3 rounded-lg text-xs font-mono border border-orange-200">רמז: ה(5)+מ(40)+ב(2)+ו(6)+ר(200)+ג(3)+ר(200) = ?</div>
+                </div>
+                <input type="number" id="input1" class="w-full p-4 border-2 border-orange-200 rounded-2xl text-center text-2xl outline-none">
+                <button onclick="checkStep1()" class="w-full btn-game py-4 rounded-xl font-bold mt-4 text-xl">פיצוח</button>
+            </div>
+        </div>
+
+        <!-- שלב 2: שומרות היער -->
+        <div id="step2" class="card p-8 hidden fade-in text-center">
+            <div class="mb-4 text-5xl">🌲👭🌲</div>
+            <h2 class="title-font text-2xl mb-4 text-[#2d5a27]">סוד האחיות</h2>
+            <p class="mb-6 text-gray-700 text-sm">מי הן שלוש הגיבורות שמלוות את אליה בכל הרפתקה?</p>
+            <div id="wordDisplay" class="flex flex-wrap justify-center gap-2 mb-6 text-xl font-bold text-gray-800 tracking-widest"></div>
+            <div id="keyboard" class="grid grid-cols-6 gap-2"></div>
+            <p class="mt-4 text-xs text-red-500 font-bold">פסילות שנותרו: <span id="lives">6</span></p>
+        </div>
+
+        <!-- שלב 3: משימת הטרנטולות -->
+        <div id="step3" class="card p-6 hidden fade-in text-center">
+            <div class="mb-2 text-5xl">🕷️</div>
+            <h2 class="title-font text-2xl mb-2">פלישת הטרנטולות</h2>
+            <p class="mb-4 text-gray-700 text-sm leading-relaxed">
+                הטרנטולות של אליה ברחו מהאקווריום והתערבבו עם שאר החיות בסטודיו! <br>
+                <b>מצאו את כולן כדי להמשיך.</b> (לחצו עליהן)
+            </p>
+            <div id="zooContainer" class="zoo-container mb-4"></div>
+            <div class="flex justify-between items-center text-sm font-bold text-purple-700">
+                <span>נמצאו: <span id="spidersFound">0</span>/12</span>
+                <span id="spiderStatus" class="animate-pulse">מחפשים...</span>
+            </div>
+        </div>
+
+        <!-- שלב 4: מקרא החיות (לוגיקה) -->
+        <div id="step4" class="card p-8 hidden fade-in text-center">
+            <div class="text-center mb-4 text-6xl">🐆</div>
+            <h2 class="title-font text-2xl mb-4 text-[#33CCCC]">קוד הג'ונגל</h2>
+            <p class="text-xs mb-4">🦊=1, 🦒=2, 🦁=3, 🦋=4, 🦓=5, 🐘=6</p>
+            <div class="bg-blue-50 p-4 rounded-xl mb-4 text-right text-[13px] space-y-2 border-r-4 border-blue-400">
+                <p>• 🦊 🦒 🦁 - ספרה אחת נכונה ובמקום הנכון.</p>
+                <p>• 🦁 🦋 🐘 - ספרה אחת נכונה אך לא במקום.</p>
+                <p>• 🦓 🦋 🦊 - שתי ספרות נכונות אך לא במקומן.</p>
+                <p class="text-red-600 font-bold">• 🦋 🦒 🐘 - <b>אף ספרה אינה נכונה!</b></p>
+            </div>
+            <input type="text" id="input4" maxlength="3" class="w-full p-4 border-2 border-blue-200 rounded-2xl text-center text-4xl outline-none tracking-widest" placeholder="---">
+            <button onclick="checkStep4()" class="w-full btn-game py-4 rounded-xl font-bold mt-6 text-xl">שחררו את המנעול</button>
+        </div>
+
+        <!-- שלב 5: בינה מלאכותית יוצרת -->
+        <div id="step5" class="card p-8 hidden fade-in text-center">
+            <div class="mb-4 text-6xl">🤖🎨</div>
+            <h2 class="title-font text-2xl mb-4 text-[#a855f7]">שיחה עם הבינה</h2>
+            <p class="text-sm mb-6 text-gray-700">הבינה המלאכותית בודקת אתכם. <br>כדי לעבור, ספרו לה איזה <b>סגנון ציור</b> אליה הכי אוהבת (מילה אחת)!</p>
+            <input type="text" id="input5_ai" class="w-full p-4 border-2 border-purple-200 rounded-2xl text-center text-lg outline-none mb-4" placeholder="מה הסגנון של אליה?">
+            <button id="aiVerifyBtn" onclick="verifyWithAI()" class="w-full bg-purple-600 text-white py-4 rounded-xl font-bold text-xl shadow-md">אימות זהות</button>
+            <div id="aiResponse" class="mt-4 text-sm font-medium italic hidden p-3 rounded-lg"></div>
+        </div>
+
+        <!-- שלב 6: עין האמנית -->
+        <div id="step6" class="card p-8 hidden fade-in text-center">
+            <div class="mb-4 text-6xl">🌈</div>
+            <h2 class="title-font text-2xl mb-4 text-[#2d5a27]">תורת הצבעים</h2>
+            <p class="mb-6 text-gray-700 text-sm">אם נערבב את הצבע של השמיים בציוריה של אליה עם הצבע של השמש, איזה צבע נקבל?</p>
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="nextStep(7)" class="p-6 bg-green-500 rounded-3xl font-bold text-white shadow-lg">ירוק</button>
+                <button onclick="alert('חישוב צבעים שגוי!')" class="p-6 bg-orange-400 rounded-3xl font-bold text-white shadow-lg">כתום</button>
+            </div>
+        </div>
+
+        <!-- שלב 7: התאריך המקודש -->
+        <div id="step7" class="card p-8 hidden fade-in text-center">
+            <div class="mb-4 text-6xl">🔑</div>
+            <h2 class="title-font text-2xl mb-4 text-[#FF8C00]">המנעול האחרון</h2>
+            <p class="mb-6 text-gray-700 font-bold">הקישו את השנה בה אליה נולדה (4 ספרות):</p>
+            <input id="birthYear" type="text" maxlength="4" class="w-full p-4 border-2 border-orange-300 rounded-2xl text-center text-4xl outline-none tracking-[10px]">
+            <button onclick="checkStep7()" class="w-full btn-game py-4 rounded-xl font-bold mt-8 text-xl">פתחו את הסטודיו לנצח!</button>
+        </div>
+
+        <!-- סיום -->
+        <div id="final" class="card p-8 text-center hidden fade-in">
+            <div class="mb-6 text-7xl animate-bounce">👑</div>
+            <h1 class="title-font text-4xl text-[#2d5a27] mb-4">מלכת הסטודיו!</h1>
+            <div id="aiBlessing" class="bg-white/80 p-6 rounded-3xl italic text-gray-800 leading-relaxed mb-8 border-2 border-yellow-200 shadow-inner">
+                מעבד ברכה מלכותית... ✨
+            </div>
+            <button onclick="location.reload()" class="text-gray-400 underline">משחק חוזר</button>
+        </div>
+    </div>
+
+    <script>
+        const apiKey = ""; 
+        let startTime, timerInterval;
+        const config = {
+            burgerValue: "456",
+            names: "מאיה נטע יערה",
+            logic: "351", 
+            birthYear: "2014",
+            spiderCount: 12
+        };
+        let guessed = [], lives = 6, spidersFound = 0;
+        
+        // רשימת אוכל למשימה הראשונה
+        const foodItems = ["🍕", "🍟", "🌭", "🥪", "🌮", "🌯", "🥗", "🥘", "🍝", "🍜", "🍲", "🍣", "🍱", "🥟", "🍦", "🍧", "🍩", "🍪", "🎂", "🍰", "🧁", "🥧", "🍫", "🍬"];
+        // רשימת חיות למשימת הטרנטולות
+        const otherAnimals = ["🦁", "🐯", "🦒", "🐘", "🦓", "🦍", "🦊", "🐶", "🐱", "🐭", "🐰", "🐻", "🐨", "🐸", "🐵", "🐼", "🐷", "🦋", "🐞"];
+
+        async function callGemini(prompt, systemPrompt = "") {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                systemInstruction: { parts: [{ text: systemPrompt }] }
+            };
+            try {
+                const response = await fetch(url, { method: 'POST', body: JSON.stringify(payload), headers: { 'Content-Type': 'application/json' } });
+                const data = await response.json();
+                return data.candidates?.[0]?.content?.parts?.[0]?.text;
+            } catch (e) { return "תקלה בתקשורת."; }
+        }
+
+        function initZoo() {
+            const container = document.getElementById('zooContainer');
+            container.innerHTML = "";
+            spidersFound = 0;
+            document.getElementById('spidersFound').textContent = "0";
+            
+            let gridItems = [];
+            for(let i=0; i<config.spiderCount; i++) gridItems.push({type: 'spider', icon: '🕷️'});
+            for(let i=0; i<52; i++) gridItems.push({type: 'other', icon: otherAnimals[Math.floor(Math.random()*otherAnimals.length)]});
+            
+            gridItems.sort(() => Math.random() - 0.5);
+            
+            gridItems.forEach(item => {
+                const div = document.createElement('div');
+                div.className = "zoo-item";
+                div.textContent = item.icon;
+                div.onclick = function() {
+                    if(item.type === 'spider' && !this.classList.contains('found')) {
+                        this.classList.add('found');
+                        spidersFound++;
+                        document.getElementById('spidersFound').textContent = spidersFound;
+                        if(spidersFound === config.spiderCount) {
+                            document.getElementById('spiderStatus').textContent = "כל הכבוד! פתחת את המעבר!";
+                            setTimeout(() => nextStep(4), 1500);
+                        }
+                    } else if(item.type === 'other') {
+                        this.style.opacity = "0.3";
+                    }
+                };
+                container.appendChild(div);
+            });
+        }
+
+        async function verifyWithAI() {
+            const input = document.getElementById('input5_ai').value;
+            const resDiv = document.getElementById('aiResponse');
+            const btn = document.getElementById('aiVerifyBtn');
+            if(!input) return;
+            btn.disabled = true;
+            resDiv.innerHTML = `<span class="loading-spinner"></span> בודק...`;
+            resDiv.classList.remove('hidden');
+            const result = await callGemini(
+                `האם "${input}" קשור לאמנות/ציור? ענה בפורמט JSON: {"approved": true/false, "message": "תגובה"}`,
+                "אתה שומר סטודיו. אשר כל תשובה שקשור ליצירה (ריאליזם, טבע, צבעים וכו')."
+            );
+            try {
+                const parsed = JSON.parse(result.replace(/```json|```/g, ""));
+                resDiv.textContent = parsed.message;
+                if(parsed.approved) setTimeout(() => nextStep(6), 1500);
+                else btn.disabled = false;
+            } catch(e) { nextStep(6); }
+        }
+
+        function startGame() {
+            document.getElementById('intro').classList.add('hidden');
+            document.getElementById('gameHeader').classList.remove('hidden');
+            nextStep(1);
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const diff = Math.floor((Date.now() - startTime) / 1000);
+                document.getElementById('timerDisplay').textContent = 
+                    `${Math.floor(diff/60).toString().padStart(2,'0')}:${(diff%60).toString().padStart(2,'0')}`;
+            }, 1000);
+        }
+
+        function nextStep(s) {
+            document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+            if(s === 'final') {
+                clearInterval(timerInterval);
+                document.getElementById('gameHeader').classList.add('hidden');
+                document.getElementById('final').classList.remove('hidden');
+                triggerConfetti();
+                generateBlessing();
+            } else {
+                document.getElementById('currentStepNum').textContent = s;
+                document.getElementById('step'+s).classList.remove('hidden');
+                if(s === 1) initEmojiGrid();
+                if(s === 2) initHangman();
+                if(s === 3) initZoo();
+            }
+        }
+
+        function initEmojiGrid() {
+            const container = document.getElementById('emojiContainer');
+            container.innerHTML = "";
+            let items = [];
+            // בוחרים 23 פריטי אוכל אקראיים
+            let shuffledFood = [...foodItems].sort(() => Math.random() - 0.5);
+            for(let i=0; i<23; i++) items.push(shuffledFood[i]);
+            items.push("🍔"); // ההמבורגר שצריך למצוא
+            
+            items.sort(() => Math.random() - 0.5).forEach(emoji => {
+                const div = document.createElement('div');
+                div.className = "emoji-item";
+                div.textContent = emoji;
+                div.onclick = () => emoji === "🍔" ? (document.getElementById('burgerSearch').classList.add('hidden'), document.getElementById('burgerCalc').classList.remove('hidden')) : (div.style.opacity = "0.2");
+                container.appendChild(div);
+            });
+        }
+
+        function toggleGematriaHint() {
+            document.getElementById('gematriaHintContent').classList.toggle('hidden');
+        }
+
+        function initHangman() {
+            const disp = document.getElementById('wordDisplay');
+            disp.innerHTML = config.names.split("").map(l => l === " " ? "<span class='w-4'></span>" : `<span class="border-b-4 border-gray-300 w-8 text-center pb-1">${guessed.includes(l)?l:'_'}</span>`).join(" ");
+            const kb = document.getElementById('keyboard'); kb.innerHTML = "";
+            "אבגדהוזחטיכלמנסעפצקרשת".split("").forEach(l => {
+                const b = document.createElement('button'); b.textContent = l;
+                b.className = "p-2 bg-white border rounded-xl font-bold " + (guessed.includes(l) ? "opacity-30" : "");
+                b.onclick = () => {
+                    if(config.names.includes(l)) { if(!guessed.includes(l)) guessed.push(l); } else lives--;
+                    document.getElementById('lives').textContent = lives; initHangman();
+                    if(config.names.split("").every(c => c === " " || guessed.includes(c))) nextStep(3);
+                    if(lives <= 0) location.reload();
+                };
+                kb.appendChild(b);
+            });
+        }
+
+        function checkStep1() { if(document.getElementById('input1').value === config.burgerValue) nextStep(2); else alert("טעות בגימטריה!"); }
+        function checkStep4() { if(document.getElementById('input4').value === config.logic) nextStep(5); else alert("הקוד לא נכון, נסו שוב בעזרת הרמזים."); }
+        function checkStep7() { if(document.getElementById('birthYear').value === config.birthYear) nextStep('final'); else alert("זאת לא השנה!"); }
+
+        async function generateBlessing() {
+            const blessing = await callGemini("ברכה מרגשת לבת מצווה לאליה האמנית, אמא מורה לביאה, אבא במילואים.", "אתה כותב ברכות מחממות לב.");
+            document.getElementById('aiBlessing').innerHTML = blessing.replace(/\n/g, '<br>');
+        }
+
+        function triggerConfetti() {
+            for(let i=0; i<70; i++) {
+                const c = document.createElement('div');
+                c.className = 'confetti';
+                c.style.left = Math.random() * 100 + 'vw';
+                c.style.backgroundColor = ['#FF9933', '#99CC33', '#33CCCC', '#FFD700'][Math.floor(Math.random()*4)];
+                document.body.appendChild(c);
+            }
+        }
+    </script>
+</body>
+</html>
